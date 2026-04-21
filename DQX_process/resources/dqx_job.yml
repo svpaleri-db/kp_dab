@@ -1,0 +1,101 @@
+resources:
+  jobs:
+    dqx_pipeline:
+      name: "[${bundle.target}] DQX Data Quality Checks"
+      description: >
+        Reads DQ configurations and runs batch checks for each table
+        using a foreach loop. Results written to audit_control tables.
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+
+      # ── Job-level parameters ────────────────────────────────
+      parameters:
+        - name: catalog_name
+          default: ${var.catalog}
+        - name: schema_name
+          default: ${var.schema}
+        - name: table_name
+          default: "%"
+        - name: domain
+          default: ""
+        - name: table_grouping
+          default: ""
+
+      # ── Notifications (optional) ────────────────────────────
+      # Uncomment and set var.notification_email in targets
+      # email_notifications:
+      #   on_failure:
+      #     - ${var.notification_email}
+
+      # ── Schedule (optional) ─────────────────────────────────
+      # Uncomment to run on a schedule
+      # schedule:
+      #   quartz_cron_expression: "0 0 6 * * ?"   # daily at 06:00 UTC
+      #   timezone_id: "UTC"
+
+      # ── Permissions ─────────────────────────────────────────
+      permissions:
+        - level: CAN_VIEW
+          group_name: "users"
+
+      # ── Tasks ───────────────────────────────────────────────
+      tasks:
+        # Task 1: Read DQ config table, set task values for foreach
+        - task_key: config_file_read
+          description: "Read configurations from dq_config table and prepare task values"
+          notebook_task:
+            notebook_path: ../src/config_file_read.py
+            base_parameters:
+              catalog_name: "{{job.parameters.catalog_name}}"
+              schema_name: "{{job.parameters.schema_name}}"
+              table_name: "{{job.parameters.table_name}}"
+              domain: "{{job.parameters.domain}}"
+              table_grouping: "{{job.parameters.table_grouping}}"
+              job_id: "{{job.id}}"
+              job_run_id: "{{job.run_id}}"
+            source: WORKSPACE
+          existing_cluster_id: ${var.cluster_id}
+
+        # Task 2: Foreach loop — runs DQ checks per table (parallel)
+        - task_key: foreach_dq_checks
+          description: "Iterate over table configurations and run DQ checks in parallel"
+          depends_on:
+            - task_key: config_file_read
+          for_each_task:
+            inputs: "{{tasks.config_file_read.values.configurations}}"
+            concurrency: ${var.foreach_concurrency}
+            task:
+              task_key: run_dq_checks
+              notebook_task:
+                notebook_path: ../src/run_dq_checks.py
+                base_parameters:
+                  config_id: "{{input.config_id}}"
+                  catalog_name: "{{input.catalog_name}}"
+                  schema_name: "{{input.schema_name}}"
+                  table_name: "{{input.table_name}}"
+                  domain: "{{input.domain}}"
+                  table_grouping: "{{input.table_grouping}}"
+                  yaml_path: "{{input.yaml_path}}"
+                  run_frequency: "{{input.run_frequency}}"
+                  owner_team: "{{input.owner_team}}"
+                  job_id: "{{job.id}}"
+                  job_run_id: "{{job.run_id}}"
+                  pipeline_configurations: "{{tasks.config_file_read.values.pipeline_configurations}}"
+                  task_run_id: "{{task.run_id}}"
+                source: WORKSPACE
+              existing_cluster_id: ${var.cluster_id}
+
+        # Task 3: Finalize — aggregate results and update run header
+        - task_key: finalize_dq_header
+          description: "Aggregate results from all iterations and update DQ run header"
+          depends_on:
+            - task_key: foreach_dq_checks
+          notebook_task:
+            notebook_path: ../src/finalize_dq_header.py
+            base_parameters:
+              job_id: "{{job.id}}"
+              job_run_id: "{{job.run_id}}"
+              pipeline_configurations: "{{tasks.config_file_read.values.pipeline_configurations}}"
+            source: WORKSPACE
+          existing_cluster_id: ${var.cluster_id}

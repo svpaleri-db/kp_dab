@@ -1,27 +1,62 @@
-# Declarative Automation Bundle configuration, more info here: https://docs.databricks.com/en/dev-tools/bundles/settings.html
 bundle:
-  name: "DQX_process"
+  name: kp_dqx
+  # Direct engine without bundle.engine (older CLIs): export DATABRICKS_BUNDLE_ENGINE=direct
 
 include:
   - resources/*.yml
-  - resources/*/*.yml
+
+variables:
+  catalog:
+    description: "Target catalog for DQ audit tables"
+    default: "keap_shr_enr_dev"
+  schema:
+    description: "Target schema for DQ audit tables"
+    default: "audit_control"
+  config_table:
+    description: "Fully qualified DQ config table"
+    default: "${var.catalog}.${var.schema}.dbx_dq_config"
+  cluster_id:
+    description: "Existing cluster ID for job tasks"
+    default: "0304-162117-qgsi1x04"
+  yaml_base_path:
+    description: "Base workspace path for DQ YAML check files"
+    default: "/Workspace/Users/vanmerimeethalpaleri.x.sithara@kp.org"
+  foreach_concurrency:
+    description: "Max parallel iterations for the foreach task"
+    default: "3"
+  notification_email:
+    description: "Email for job failure notifications"
+    default: ""
 
 targets:
-  # The 'dev' target, for development purposes. This target is the default.
+  # ── Development ──────────────────────────────────────────────
   dev:
-    mode: development
     default: true
+    mode: development
     workspace:
-      host: https://adb-984752964297111.11.azuredatabricks.net
+      host: https://adb-984752964297111.11.azuredatabricks.net # TODO: replace
+    variables:
+      catalog: "sithara_vp"
+      schema: "dqx"
+      cluster_id: "0304-162117-qgsi1x04"
 
-  # The 'prod' target, used for production deployment.
+  # ── QA / Staging ─────────────────────────────────────────────
+  qa:
+    mode: development
+    workspace:
+      host: https://adb-xxxxxxxxxxxx.azuredatabricks.net  # TODO: replace
+    variables:
+      catalog: "keap_shr_enr_qa"
+      schema: "audit_control"
+      cluster_id: "REPLACE_WITH_QA_CLUSTER_ID"
+
+  # ── Production ───────────────────────────────────────────────
   prod:
     mode: production
     workspace:
-      host: https://adb-984752964297111.11.azuredatabricks.net
-      # We always use /Users/sithara.vanmerimeethal@databricks.com for all resources to make sure we only have a single copy.
-      root_path: /Users/sithara.vanmerimeethal@databricks.com/.bundle/${bundle.name}/${bundle.target}
-    run_as:
-      # This runs as sithara.vanmerimeethal@databricks.com in production. We could also use a service principal here,
-      # see https://docs.databricks.com/dev-tools/bundles/permissions.html.
-      user_name: sithara.vanmerimeethal@databricks.com
+      host: https://adb-xxxxxxxxxxxx.azuredatabricks.net  # TODO: replace
+    variables:
+      catalog: "keap_shr_enr_prod"
+      schema: "audit_control"
+      cluster_id: "REPLACE_WITH_PROD_CLUSTER_ID"
+      foreach_concurrency: "5"

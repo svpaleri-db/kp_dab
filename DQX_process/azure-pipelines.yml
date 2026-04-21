@@ -1,0 +1,176 @@
+# ───────────────────────────────────────────────────────────────
+# Azure DevOps CI/CD pipeline for kp_dqx DAB
+# Uses the DIRECT deployment engine (no Terraform required).
+#
+# Prerequisites:
+#   1. A service principal with workspace access
+#   2. Azure DevOps variable groups for each target
+#      with DATABRICKS_HOST and DATABRICKS_TOKEN (or OAuth)
+#   3. Databricks CLI >= 0.279.0 installed on the agent
+# ───────────────────────────────────────────────────────────────
+
+trigger:
+  branches:
+    include:
+      - main
+      - release/*
+  paths:
+    include:
+      - DAB/kp_dqx_dab/**
+
+pr:
+  branches:
+    include:
+      - main
+
+# ── Variable Groups ────────────────────────────────────────────
+# Create these in Azure DevOps → Pipelines → Library:
+#   databricks-dev:   DATABRICKS_HOST, DATABRICKS_TOKEN
+#   databricks-qa:    DATABRICKS_HOST, DATABRICKS_TOKEN
+#   databricks-prod:  DATABRICKS_HOST, DATABRICKS_TOKEN
+# ───────────────────────────────────────────────────────────────
+
+variables:
+  CLI_VERSION: "0.283.0"   # minimum for direct engine support
+  BUNDLE_ROOT: "DAB/kp_dqx_dab"
+
+stages:
+  # ════════════════════════════════════════════════════════════
+  # Stage 1: Validate (runs on every PR and push)
+  # ════════════════════════════════════════════════════════════
+  - stage: Validate
+    displayName: "Validate Bundle"
+    jobs:
+      - job: validate
+        displayName: "databricks bundle validate"
+        pool:
+          vmImage: "ubuntu-latest"
+        steps:
+          - checkout: self
+
+          - script: |
+              curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+              databricks --version
+            displayName: "Install Databricks CLI"
+
+          - script: |
+              cd $(BUNDLE_ROOT)
+              DATABRICKS_BUNDLE_ENGINE=direct databricks bundle validate -t dev
+            displayName: "Validate (dev)"
+            env:
+              DATABRICKS_HOST: $(DATABRICKS_HOST)
+              DATABRICKS_TOKEN: $(DATABRICKS_TOKEN)
+
+  # ════════════════════════════════════════════════════════════
+  # Stage 2: Deploy to DEV (auto on merge to main)
+  # ════════════════════════════════════════════════════════════
+  - stage: DeployDev
+    displayName: "Deploy → dev"
+    dependsOn: Validate
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    variables:
+      - group: databricks-dev
+    jobs:
+      - deployment: deploy_dev
+        displayName: "Plan & Deploy (dev)"
+        environment: "databricks-dev"
+        pool:
+          vmImage: "ubuntu-latest"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - script: |
+                    curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+                  displayName: "Install Databricks CLI"
+
+                - script: |
+                    cd $(BUNDLE_ROOT)
+                    echo "── Plan ──"
+                    DATABRICKS_BUNDLE_ENGINE=direct databricks bundle plan -t dev
+                    echo ""
+                    echo "── Deploy ──"
+                    DATABRICKS_BUNDLE_ENGINE=direct databricks bundle deploy -t dev --auto-approve
+                  displayName: "Plan & Deploy (dev)"
+                  env:
+                    DATABRICKS_HOST: $(DATABRICKS_HOST)
+                    DATABRICKS_TOKEN: $(DATABRICKS_TOKEN)
+
+  # ════════════════════════════════════════════════════════════
+  # Stage 3: Deploy to QA (auto after dev succeeds)
+  # ════════════════════════════════════════════════════════════
+  - stage: DeployQA
+    displayName: "Deploy → qa"
+    dependsOn: DeployDev
+    condition: succeeded()
+    variables:
+      - group: databricks-qa
+    jobs:
+      - deployment: deploy_qa
+        displayName: "Plan & Deploy (qa)"
+        environment: "databricks-qa"
+        pool:
+          vmImage: "ubuntu-latest"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - script: |
+                    curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+                  displayName: "Install Databricks CLI"
+
+                - script: |
+                    cd $(BUNDLE_ROOT)
+                    DATABRICKS_BUNDLE_ENGINE=direct databricks bundle plan -t qa
+                    DATABRICKS_BUNDLE_ENGINE=direct databricks bundle deploy -t qa --auto-approve
+                  displayName: "Plan & Deploy (qa)"
+                  env:
+                    DATABRICKS_HOST: $(DATABRICKS_HOST)
+                    DATABRICKS_TOKEN: $(DATABRICKS_TOKEN)
+
+  # ════════════════════════════════════════════════════════════
+  # Stage 4: Deploy to PROD (manual approval gate)
+  # ════════════════════════════════════════════════════════════
+  - stage: DeployProd
+    displayName: "Deploy → prod"
+    dependsOn: DeployQA
+    condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'))
+    variables:
+      - group: databricks-prod
+    jobs:
+      - deployment: deploy_prod
+        displayName: "Plan & Deploy (prod)"
+        environment: "databricks-prod"        # configure manual approval here
+        pool:
+          vmImage: "ubuntu-latest"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+
+                - script: |
+                    curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+                  displayName: "Install Databricks CLI"
+
+                - script: |
+                    cd $(BUNDLE_ROOT)
+                    echo "── Plan (dry run) ──"
+                    DATABRICKS_BUNDLE_ENGINE=direct databricks bundle plan -t prod
+                  displayName: "Plan (prod)"
+                  env:
+                    DATABRICKS_HOST: $(DATABRICKS_HOST)
+                    DATABRICKS_TOKEN: $(DATABRICKS_TOKEN)
+
+                - script: |
+                    cd $(BUNDLE_ROOT)
+                    echo "── Deploy ──"
+                    DATABRICKS_BUNDLE_ENGINE=direct databricks bundle deploy -t prod --auto-approve
+                  displayName: "Deploy (prod)"
+                  env:
+                    DATABRICKS_HOST: $(DATABRICKS_HOST)
+                    DATABRICKS_TOKEN: $(DATABRICKS_TOKEN)

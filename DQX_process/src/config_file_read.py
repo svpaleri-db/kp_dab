@@ -39,10 +39,10 @@ MAX_CONFIG_LIMIT = 100
 # Production Configuration Constants
 class DQConfig:
     """Centralized configuration for DQ batch processing."""
-    DQ_RUN_HEADER_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_run_header"
-    DQ_TABLE_RUN_LOG_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_table_run_log"
-    DQ_AGGREGATE_RESULTS_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_aggregate_results_latest"
-    DQ_QUARANTINE_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_quarantine_log"
+    DQ_RUN_HEADER_TABLE = "sithara_vp.dqx.dbx_dq_run_header"
+    DQ_TABLE_RUN_LOG_TABLE = "sithara_vp.dqx.dqx_dq_table_run_log"
+    DQ_AGGREGATE_RESULTS_TABLE = "sithara_vp.dqx.dq_aggregate_results"
+    DQ_QUARANTINE_TABLE = "sithara_vp.dqx.dq_quarantine_log"
     YAML_BASE_PATH = "/Workspace/Users/vanmerimeethalpaleri.x.sithara@kp.org"
     HELPER_MODULE_PATH = "/Workspace/Users/vanmerimeethalpaleri.x.sithara@kp.org/DQX/KP_DQX_Process_development"
     MAX_RETRIES = 3

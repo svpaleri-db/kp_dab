@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 
  
 
-def initialize_dq_run_header(job_id, run_id, initiated_by, pipeline_parameter,target_table="keap_shr_enr_dev.audit_control.dbx_dq_run_header"):
+def initialize_dq_run_header(job_id, run_id, initiated_by, pipeline_parameter,target_table="sithara_vp.dqx.dbx_dq_run_header"):
 
     """
 
@@ -292,7 +292,7 @@ def transform_quarantine_for_tracking(
 
  
 
-        target_table = "keap_shr_enr_dev.audit_control.dbx_dq_quarantine_log"
+        target_table = "sithara_vp.dqx.dq_quarantine_log"
 
         quarantine_df = quarantine_df.filter((col("_errors").isNotNull()) | (col("_warnings").isNotNull()))
 
@@ -394,7 +394,7 @@ def append_to_dq_table_run_log(df):
 
  
 
-        target_table = "keap_shr_enr_dev.audit_control.dbx_dq_table_run_log"
+        target_table = "sithara_vp.dqx.dqx_dq_table_run_log"
 
         # Manual column mapping: source_col -> target_col
 
@@ -490,7 +490,7 @@ def write_to_dq_aggregate_results(combined_agg):
 
     """
 
-    target_table = "keap_shr_enr_dev.audit_control.dbx_dq_aggregate_results_latest"
+    target_table = "sithara_vp.dqx.dq_aggregate_results"
 
     combined_agg.write.mode("append").saveAsTable(target_table)
 

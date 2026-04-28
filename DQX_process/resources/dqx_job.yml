@@ -12,7 +12,7 @@ resources:
       # ── Job-level parameters (values set from Job UI at runtime) ──
       parameters:
         - name: catalog_name
-          default: "ag_demo_catalog"
+          default: "ag_demo_catalog_test"
         - name: schema_name
           default: "kp_dqx"
         - name: table_name

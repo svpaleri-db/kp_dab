@@ -1,0 +1,94 @@
+- check:
+    arguments:
+      column: sensor_id
+    function: is_not_null
+  criticality: error
+  name: sensor_id_is_null
+- check:
+    arguments:
+      column: sensor_type
+    function: is_not_null
+  criticality: error
+  name: sensor_type_is_null
+- check:
+    arguments:
+      column: reading_value
+    function: is_not_null
+  criticality: error
+  name: reading_value_is_null
+- check:
+    arguments:
+      column: reading_value
+      max_limit: 15000.0
+      min_limit: 0.02
+    function: is_in_range
+  criticality: error
+  name: reading_value_isnt_in_range
+- check:
+    arguments:
+      column: reading_timestamp
+    function: is_not_null
+  criticality: error
+  name: reading_timestamp_is_null
+- check:
+    arguments:
+      column: reading_timestamp
+      max_limit: 2026-04-29T00:00:00.000000+0000
+      min_limit: 2025-04-28T00:00:00.000000+0000
+    function: is_in_range
+  criticality: error
+  name: reading_timestamp_isnt_in_range
+- check:
+    arguments:
+      column: calibration_date
+      max_limit: '2025-04-30'
+      min_limit: '2025-04-01'
+    function: is_in_range
+  criticality: error
+  name: calibration_date_isnt_in_range
+- check:
+    arguments:
+      column: battery_level
+    function: is_not_null
+  criticality: error
+  name: battery_level_is_null
+- check:
+    arguments:
+      column: battery_level
+      max_limit: 92
+      min_limit: 10
+    function: is_in_range
+  criticality: error
+  name: battery_level_isnt_in_range
+- check:
+    arguments:
+      column: facility_zone
+    function: is_not_null
+  criticality: error
+  name: facility_zone_is_null
+- check:
+    arguments:
+      column: is_active
+    function: is_not_null
+  criticality: error
+  name: is_active_is_null
+- check:
+    arguments:
+      column: firmware_version
+    function: is_not_null
+  criticality: error
+  name: firmware_version_is_null
+- check:
+    arguments:
+      column: ingest_date
+    function: is_not_null
+  criticality: error
+  name: ingest_date_is_null
+- check:
+    arguments:
+      column: ingest_date
+      max_limit: '2025-04-30'
+      min_limit: '2025-04-28'
+    function: is_in_range
+  criticality: error
+  name: ingest_date_isnt_in_range

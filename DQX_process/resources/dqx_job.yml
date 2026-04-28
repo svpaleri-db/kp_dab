@@ -9,18 +9,22 @@ resources:
       queue:
         enabled: true
 
-      # ── Job-level parameters ────────────────────────────────
+      # ── Job-level parameters (values set from Job UI at runtime) ──
       parameters:
         - name: catalog_name
-          default: ${var.catalog}
+          default: "ag_demo_catalog"
         - name: schema_name
-          default: ${var.schema}
+          default: "kp_dqx"
         - name: table_name
-          default: "%"
+          default: "sensor_data"
         - name: domain
-          default: ""
+          default: "test"
         - name: table_grouping
           default: ""
+        - name: dqx_catalog_name
+          default: ${var.catalog}
+        - name: dqx_schema_name
+          default: ${var.schema}
 
       # ── Notifications (optional) ────────────────────────────
       # Uncomment and set var.notification_email in targets
@@ -54,6 +58,8 @@ resources:
               table_grouping: "{{job.parameters.table_grouping}}"
               job_id: "{{job.id}}"
               job_run_id: "{{job.run_id}}"
+              dqx_catalog_name: "{{job.parameters.dqx_catalog_name}}"
+              dqx_schema_name: "{{job.parameters.dqx_schema_name}}"
             source: WORKSPACE
           existing_cluster_id: ${var.cluster_id}
 

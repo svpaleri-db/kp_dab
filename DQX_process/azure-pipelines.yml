@@ -16,7 +16,7 @@ trigger:
       - release/*
   paths:
     include:
-      - DAB/kp_dqx_dab/**
+      - kp_dab/**
 
 pr:
   branches:
@@ -32,7 +32,7 @@ pr:
 
 variables:
   CLI_VERSION: "0.283.0"   # minimum for direct engine support
-  BUNDLE_ROOT: "DAB/kp_dqx_dab"
+  BUNDLE_ROOT: "kp_dab"
 
 stages:
   # ════════════════════════════════════════════════════════════

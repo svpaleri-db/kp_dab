@@ -1,5 +1,5 @@
 bundle:
-  name: kp_dqx
+  name: DQX_process
   # Direct engine without bundle.engine (older CLIs): export DATABRICKS_BUNDLE_ENGINE=direct
 
 include:

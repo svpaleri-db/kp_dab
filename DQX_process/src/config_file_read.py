@@ -17,6 +17,14 @@ from typing import Dict, List, Optional, Tuple
 from pyspark.sql import functions as F
 from pyspark.sql.types import StringType
 
+
+# Read from notebook parameters (set via base_parameters)
+catalog = dbutils.widgets.get("dqx_catalog_name")
+schema = dbutils.widgets.get("dqx_schema_name")
+
+CATALOG_SCHEMA_PREFIX = f"{catalog}.{schema}"
+
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -25,7 +33,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Configuration constants
-CONFIG_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_config"
+CONFIG_TABLE = f"{CATALOG_SCHEMA_PREFIX}.dq_config"
 MAX_CONFIG_LIMIT = 100
 
 # Production Configuration Constants

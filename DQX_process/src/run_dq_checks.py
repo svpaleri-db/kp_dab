@@ -46,8 +46,8 @@ class DQConfig:
     DQ_TABLE_RUN_LOG_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_table_run_log"
     DQ_AGGREGATE_RESULTS_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_aggregate_results_latest"
     DQ_QUARANTINE_TABLE = "keap_shr_enr_dev.audit_control.dbx_dq_quarantine_log"
-    YAML_BASE_PATH = "/Workspace/Users/vanmerimeethalpaleri.x.sithara@kp.org"
-    HELPER_MODULE_PATH = "/Workspace/Users/vanmerimeethalpaleri.x.sithara@kp.org/DQX/KP_DQX_Process_development"
+    YAML_BASE_PATH = "/Workspace/Users/sithara.vanmerimeethal@databricks.com/kp_dab/DQX_process/src/dq_yaml_file"
+    HELPER_MODULE_PATH = "/Workspace/Users/sithara.vanmerimeethal@databricks.com/kp_dab/DQX_process/src"
     MAX_RETRIES = 3
     RETRY_DELAY_SECONDS = 5
 
